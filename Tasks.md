@@ -1,6 +1,9 @@
 
 # To do <!-- sec:e91b0cfa -->
 - [ ] when you move an item that has sub items, all the sub items move with the parent item (just like headers) <!-- id:18e59dd4 -->
+- [ ] when pressing return at the end of line that has sub elements, it should insert the next item after the subelements at the same level as the current item <!-- id:b98d7f06 -->
+  - [ ]  <!-- id:5ebad02a -->
+- [ ] if all the items in a section are completed, the entire section should be moved to completed as a subheader under completed <!-- id:4219239d -->
 - [ ] Make date format and colon delimiter both configs in settings <!-- id:ba9f3966 -->
 - [ ] Allow a Promote to header or Insert header Above <!-- id:024d8d3e -->
 - [ ] make sure it doesn't overwrite file <!-- id:98a69187 -->
