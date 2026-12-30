@@ -354,6 +354,14 @@ const Editor = (() => {
     return items.length;
   }
 
+  function getPrevSiblingStart(index) {
+    const indent = items[index].indent;
+    let j = index - 1;
+    while (j >= 0 && items[j].type !== 'section' && items[j].indent > indent) j--;
+    if (j < 0 || items[j].type === 'section' || items[j].indent < indent) return -1;
+    return j;
+  }
+
   function hasSubItems(index) {
     const next = items[index + 1];
     if (!next || next.type === 'section') return false;
@@ -639,10 +647,11 @@ const Editor = (() => {
       }
       if (e.key === 'ArrowUp' && e.altKey) {
         e.preventDefault();
-        if (index === 0) return;
+        const prevStart = getPrevSiblingStart(index);
+        if (prevStart === -1) return;
         const blockEnd = getItemBlockEnd(index);
         const block = items.splice(index, blockEnd - index);
-        items.splice(index - 1, 0, ...block);
+        items.splice(prevStart, 0, ...block);
         render();
         scheduleSave();
         itemListEl.querySelector(`[data-id="${block[0].id}"] .item-text`)?.focus();
@@ -652,8 +661,9 @@ const Editor = (() => {
         e.preventDefault();
         const blockEnd = getItemBlockEnd(index);
         if (blockEnd >= items.length || items[blockEnd].type === 'section') return;
+        const nextEnd = getItemBlockEnd(blockEnd);
         const block = items.splice(index, blockEnd - index);
-        items.splice(index + 1, 0, ...block);
+        items.splice(nextEnd - block.length, 0, ...block);
         render();
         scheduleSave();
         itemListEl.querySelector(`[data-id="${block[0].id}"] .item-text`)?.focus();
