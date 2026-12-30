@@ -18,7 +18,7 @@ const { parse, serialize, extractDueDate, stripDueDate, genId } = require('./ren
 
 **Dependencies to add:**
 ```
-npm install --save-dev vitest
+npm install --save-dev --save-exact vitest@4.1.5
 ```
 
 **Scripts to add to `package.json`:**
@@ -56,7 +56,7 @@ Uses `@playwright/test` with `playwright`'s `_electron` fixture to launch the re
 
 **Dependencies to add:**
 ```
-npm install --save-dev @playwright/test playwright
+npm install --save-dev --save-exact @playwright/test@1.59.1 playwright@1.59.1
 ```
 
 **Scripts to add to `package.json`:**
