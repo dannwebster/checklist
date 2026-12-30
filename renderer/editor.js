@@ -58,6 +58,7 @@ const Editor = (() => {
       addH1Btn.style.display = 'none';
       completeBtn.style.display = 'none';
       purgeBtn.style.display = 'none';
+      refreshBtn.style.display = 'none';
       applyGitUI();
       render();
       return;
@@ -80,6 +81,7 @@ const Editor = (() => {
     addH1Btn.style.display = '';
     completeBtn.style.display = '';
     purgeBtn.style.display = '';
+    refreshBtn.style.display = '';
     updateDocFilterBtn();
     render();
     if (parsed.hadMissingIds) scheduleSave();
@@ -1035,9 +1037,16 @@ const Editor = (() => {
   }
 
   async function save() {
-    if (!currentPath) return;
-    const markdown = serialize(currentTitle, items, docCompletedFilter);
-    await window.checklistAPI.write(currentPath, markdown);
+    // Keep saveTimer set until the write lands so reloadCurrent() can't clobber
+    // unsaved edits, then clear it (unless a newer save was scheduled meanwhile).
+    const thisTimer = saveTimer;
+    try {
+      if (!currentPath) return;
+      const markdown = serialize(currentTitle, items, docCompletedFilter);
+      await window.checklistAPI.write(currentPath, markdown);
+    } finally {
+      if (saveTimer === thisTimer) saveTimer = null;
+    }
     await refreshGitStatus();
   }
 
@@ -1225,10 +1234,32 @@ const Editor = (() => {
   });
   document.getElementById('title-row').appendChild(purgeBtn);
 
+  // --- Refresh button ---
+  const refreshBtn = document.createElement('button');
+  refreshBtn.id = 'refresh-btn';
+  refreshBtn.textContent = 'refresh';
+  refreshBtn.title = 'Reread this file from disk';
+  refreshBtn.style.display = 'none';
+  refreshBtn.addEventListener('click', async () => {
+    if (!currentPath) return;
+    // Disk wins: drop any pending save so it can't overwrite the external change.
+    // Clearing saveTimer also matters because reloadCurrent() is a no-op while it is set.
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    await reloadCurrent();
+    await refreshGitStatus();
+  });
+  document.getElementById('title-row').appendChild(refreshBtn);
+
   // --- Reload from disk ---
   async function reloadCurrent() {
     if (!currentPath || saveTimer) return;
-    const markdown = await window.checklistAPI.read(currentPath);
+    const path = currentPath;
+    const markdown = await window.checklistAPI.read(path);
+    // The user may have typed or switched files during the read
+    if (currentPath !== path || saveTimer) return;
+    // Already in sync: skip the re-render, which would drop the cursor
+    if (markdown === serialize(currentTitle, items, docCompletedFilter)) return;
     const parsed = parse(markdown);
     currentTitle = currentPath.replace(/.*[/\\]/, '');
     items = parsed.items;
@@ -1406,7 +1437,9 @@ const Editor = (() => {
   });
 
   window.checklistAPI.onFileChanged((filePath) => {
-    if (filePath === currentPath) reloadCurrent();
+    if (filePath !== currentPath) return;
+    // The file may be gone (deleted or renamed); the sidebar refresh covers that
+    reloadCurrent().catch(() => {});
   });
 
   return {};

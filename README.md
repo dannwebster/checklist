@@ -45,6 +45,10 @@ A desktop task manager built with Electron. Lists are stored as standard GitHub 
 - Click `purge` in the title row to permanently delete all checked items from the file
 - A confirmation dialog is shown before deletion — this action cannot be undone
 
+### Refresh button
+
+- Click `refresh` in the title row to reread the current file from disk, picking up changes made by other programs
+
 ### Multiple folders
 
 - Watch multiple root folders simultaneously

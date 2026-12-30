@@ -3,14 +3,14 @@ const path = require('path');
 
 let mainWin = null;
 const watchers = new Map();       // dirPath -> FSWatcher
-const ownWrites = new Set();      // paths we wrote ourselves
+const ownWrites = new Map();      // path we wrote ourselves -> expiry timer
 const dirTimers = new Map();      // dirPath -> debounce timer
 
 function setMainWindow(win) { mainWin = win; }
 
 function markOwnWrite(filePath) {
-  ownWrites.add(filePath);
-  setTimeout(() => ownWrites.delete(filePath), 1000);
+  clearTimeout(ownWrites.get(filePath));
+  ownWrites.set(filePath, setTimeout(() => ownWrites.delete(filePath), 1000));
 }
 
 function watchDir(dirPath) {
@@ -20,15 +20,17 @@ function watchDir(dirPath) {
       if (!filename || !mainWin) return;
       if (filename.endsWith('.tmp')) return;
       const fullPath = path.join(dirPath, filename);
-      if (ownWrites.has(fullPath)) return;
 
-      if (event === 'rename') {
+      // Always report file events, even right after our own write: an external
+      // change may land then too. The renderer ignores content it already has.
+      // Includes 'rename', which is how atomic (temp file + rename) saves appear.
+      mainWin.webContents.send('watcher:file-changed', fullPath);
+
+      if (event === 'rename' && !ownWrites.has(fullPath)) {
         clearTimeout(dirTimers.get(dirPath));
         dirTimers.set(dirPath, setTimeout(() => {
           mainWin.webContents.send('watcher:dir-changed');
         }, 200));
-      } else if (event === 'change') {
-        mainWin.webContents.send('watcher:file-changed', fullPath);
       }
     });
     watchers.set(dirPath, w);

@@ -217,6 +217,17 @@ This plan covers all features described in README.md. Tests are grouped by featu
 2. Simultaneously modify the file externally.
 - **Expected:** App does not overwrite the in-progress edit with the external version.
 
+### 7.5 Refresh button
+1. Open a file and edit an item. In an external editor, change the file and save.
+2. Click `refresh` (right of `purge` in the title row).
+- **Expected:** The list shows the file's current contents; the external change is not overwritten.
+- — automated: tests/e2e/autosave.spec.js
+
+### 7.6 Autosave keeps focus
+1. Type in an item with short pauses, so several autosaves happen.
+- **Expected:** The cursor stays in the item and no text is lost.
+- — automated: tests/e2e/autosave.spec.js
+
 ---
 
 ## 8. Cross-file drag and drop

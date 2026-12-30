@@ -45,7 +45,7 @@ test.describe('§6 Git integration', () => {
     await waitForSave(page);
 
     await app.evaluate(({ dialog }) => {
-      dialog.showMessageBoxSync = () => 0;
+      dialog.showMessageBoxSync = () => 1; // confirm button
     });
 
     await expect(page.locator('#git-revert-btn')).toBeEnabled({ timeout: 3000 });
@@ -53,6 +53,8 @@ test.describe('§6 Git integration', () => {
     await page.waitForTimeout(500);
 
     const content = readFileSync(seedPath, 'utf8');
-    expect(content).toBe(originalContent);
+    // Loading may add a missing section id, so compare without it
+    expect(content.replace(/ <!-- sec:\w+ -->/, '').trim()).toBe(originalContent.trim());
+    await expect(page.locator('.item-text')).toHaveText(['seed item']);
   });
 });

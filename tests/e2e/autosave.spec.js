@@ -1,4 +1,4 @@
-const { readFileSync, writeFileSync } = require('fs');
+const { readFileSync, writeFileSync, renameSync } = require('fs');
 const path = require('path');
 const { test, expect } = require('./fixtures/electron-app');
 
@@ -51,5 +51,47 @@ test.describe('§7 Auto-save', () => {
     await page.waitForTimeout(800);
 
     await expect(page.locator('.item-text', { hasText: 'externally added' })).toBeVisible();
+  });
+
+  test('7.3a External atomic save reloads the file', async ({ electronApp: { page, checklistDir } }) => {
+    const filePath = await createAndOpen(page, checklistDir, 'Atomic');
+    await page.locator('.item-text').first().fill('original');
+    await waitForSave(page);
+
+    writeFileSync(filePath + '.tmp', '# Atomic\n- [ ] atomically added <!-- id:eeeeeeee -->\n');
+    renameSync(filePath + '.tmp', filePath);
+
+    await expect(page.locator('.item-text')).toHaveText(['atomically added']);
+  });
+
+  test('7.5 Refresh button rereads the file', async ({ electronApp: { page, checklistDir } }) => {
+    const filePath = await createAndOpen(page, checklistDir, 'Refresh');
+    await expect(page.locator('#purge-btn + #refresh-btn')).toBeVisible();
+    await page.locator('.item-text').first().fill('original');
+    await waitForSave(page);
+
+    writeFileSync(filePath, '# Refresh\n- [ ] externally added <!-- id:eeeeeeee -->\n');
+    await page.locator('#refresh-btn').click();
+
+    await expect(page.locator('.item-text')).toHaveText(['externally added']);
+    await waitForSave(page);
+    const content = readFileSync(filePath, 'utf8');
+    expect(content).toContain('externally added');
+    expect(content).not.toContain('original');
+  });
+
+  test('7.6 Autosave does not steal focus while typing', async ({ electronApp: { page, checklistDir } }) => {
+    const filePath = await createAndOpen(page, checklistDir, 'Focus');
+    const item = page.locator('.item-text').first();
+    await item.click();
+    // Pauses longer than the 300ms debounce, so many saves land mid-typing
+    const text = 'abcdefgh';
+    for (const ch of text) {
+      await page.keyboard.type(ch);
+      await page.waitForTimeout(400);
+    }
+    await expect(item).toBeFocused();
+    await expect(item).toHaveText(text);
+    expect(readFileSync(filePath, 'utf8')).toContain(text);
   });
 });
